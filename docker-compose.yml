@@ -1,0 +1,33 @@
+services:
+  postgres-db:
+    image: postgres:16
+    container_name: fortiguard_postgres
+    restart: always
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: fortiguard_admin  # <--- Explicitly set the user here
+      POSTGRES_PASSWORD: cherry123     # <--- Explicitly set the password here
+    ports:
+      - "5435:5432"
+    volumes:
+      - fortiguard_pgdata:/var/lib/postgresql/data
+      - ./init-db.sql:/docker-entrypoint-initdb.d/init-db.sql
+    # Ensure these are still present for interactive app
+    # stdin_open: true
+    # tty: true
+
+  fortiguard-app:
+    build: .
+    container_name: fortiguard_app
+    depends_on:
+      - postgres-db
+    env_file:
+      - .env # <--- This ensures the app still gets DB_USER and DB_PASSWORD from .env
+    command: ["python", "main.py"]
+    volumes:
+      - .:/app
+    stdin_open: true
+    tty: true
+
+volumes:
+  fortiguard_pgdata:
